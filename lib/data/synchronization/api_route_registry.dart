@@ -205,10 +205,8 @@ class ApiRouteRegistry {
     }
 
     try {
-      // --------------------------------------------------
-      // 1. APP LICENSE
-      // --------------------------------------------------
 
+      // APP LICENSE
       await reportProgress('App License');
 
       final appLicenseResult = await AppLicenseApi()
@@ -219,10 +217,7 @@ class ApiRouteRegistry {
 
       await reportProgress('App License');
 
-      // --------------------------------------------------
-      // 2. CATEGORIES
-      // --------------------------------------------------
-
+      // CATEGORIES
       await reportProgress('Categories');
 
       final categoryResult = await CategoryApi()
@@ -233,9 +228,8 @@ class ApiRouteRegistry {
 
       await reportProgress('Categories');
 
-      // --------------------------------------------------
-      // 3. CATEGORY LEVELS
-      // --------------------------------------------------
+
+      // CATEGORY LEVELS
 
       await reportProgress('Category Levels');
 
@@ -247,9 +241,8 @@ class ApiRouteRegistry {
 
       await reportProgress('Category Levels');
 
-      // --------------------------------------------------
-      // 4. CREDIT CARD MAST
-      // --------------------------------------------------
+   
+      // CREDIT CARD MAST
 
       await reportProgress('Credit Cards');
 
@@ -261,9 +254,8 @@ class ApiRouteRegistry {
 
       await reportProgress('Credit Cards');
 
-      // --------------------------------------------------
-      // 5. CURRENCY MAST
-      // --------------------------------------------------
+      
+      // CURRENCY MAST
 
       await reportProgress('Currencies');
 
@@ -275,9 +267,9 @@ class ApiRouteRegistry {
 
       await reportProgress('Currencies');
 
-      // --------------------------------------------------
-      // 6. DISCOUNT MAST
-      // --------------------------------------------------
+      
+      // DISCOUNT MAST
+      
 
       await reportProgress('Discounts');
 
@@ -289,10 +281,9 @@ class ApiRouteRegistry {
 
       await reportProgress('Discounts');
 
-      // --------------------------------------------------
-      // 7. MENU ITEMS
-      // --------------------------------------------------
-
+      
+      // MENU ITEMS
+      
       await reportProgress('Menu Items');
 
       final menuItemResult = await MenuItemApi()
@@ -303,9 +294,8 @@ class ApiRouteRegistry {
 
       await reportProgress('Menu Items');
 
-      // --------------------------------------------------
-      // 8. MORE SIZES
-      // --------------------------------------------------
+      
+      // MORE SIZES
 
       await reportProgress('More Sizes');
 
@@ -317,9 +307,8 @@ class ApiRouteRegistry {
 
       await reportProgress('More Sizes');
 
-      // --------------------------------------------------
-      // 9. POS MAST
-      // --------------------------------------------------
+
+      // POS MAST
 
       await reportProgress('POS Master');
 
@@ -331,9 +320,8 @@ class ApiRouteRegistry {
 
       await reportProgress('POS Master');
 
-      // --------------------------------------------------
-      // 10. SECTION MASTER
-      // --------------------------------------------------
+      
+      // SECTION MASTER
 
       var usersResult = 0;
       var userGroupsResult = 0;
@@ -388,9 +376,8 @@ class ApiRouteRegistry {
 
       await reportProgress('Sections');
 
-      // --------------------------------------------------
-      // 11. SHOP INFO
-      // --------------------------------------------------
+      
+      // SHOP INFO
 
       await reportProgress('Shop Information');
 
@@ -402,9 +389,9 @@ class ApiRouteRegistry {
 
       await reportProgress('Shop Information');
 
-      // --------------------------------------------------
-      // 12. SIDE ITEMS
-      // --------------------------------------------------
+     
+      // SIDE ITEMS
+      
 
       await reportProgress('Side Items');
 
@@ -416,9 +403,8 @@ class ApiRouteRegistry {
 
       await reportProgress('Side Items');
 
-      // --------------------------------------------------
-      // 13. TABLE LAYOUT
-      // --------------------------------------------------
+
+      // TABLE LAYOUT
 
       await reportProgress('Table Layout');
 
@@ -430,9 +416,9 @@ class ApiRouteRegistry {
 
       await reportProgress('Table Layout');
 
-      // --------------------------------------------------
-      // 14. TAX GROUP
-      // --------------------------------------------------
+      
+      // TAX GROUP
+      
 
       await reportProgress('Tax Groups');
 
@@ -444,9 +430,8 @@ class ApiRouteRegistry {
 
       await reportProgress('Tax Groups');
 
-      // --------------------------------------------------
-      // 15. TAX MASTER
-      // --------------------------------------------------
+
+      // TAX MASTER
 
       await reportProgress('Tax Master');
 

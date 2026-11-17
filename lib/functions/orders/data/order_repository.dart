@@ -1,6 +1,5 @@
 import 'package:fudo_v2/core/session/session_provider.dart';
 import 'package:sqflite/sqflite.dart';
-
 import '../../dayend/day_end_serial_service.dart';
 import '../../orderdetails/order_details.dart';
 import '../models/order.dart';
@@ -197,8 +196,7 @@ class OrderRepository {
           'No sale line was found for item $menuId on bill $billNo.',
         ),
       );
-      // The sale rows store the current ordered quantity. TV rows are an
-      // audit trail, so they must not reduce this value again.
+   
       final currentQuantity = detailRows
           .where((row) => row['Tran_Type'] != _voidTransactionType)
           .fold<int>(
@@ -309,7 +307,7 @@ class OrderRepository {
     return null;
   }
 
-  /// Loads transaction rows for the billing detail sheet, including TV audit rows.
+  
   Future<List<Map<String, Object?>>> getBillingItemRows(String billNo) async {
     final db = await _database.database;
     return db.query(
@@ -332,7 +330,6 @@ class OrderRepository {
     throw StateError('Legacy Tran_Header order $refNo has no Bill_No.');
   }
 
-  /// Records the logged-in cashier on each transaction detail at checkout.
   Future<void> recordCheckout(String billNo) async {
     final db = await _database.database;
     final updatedRows = await db.update(
@@ -362,7 +359,7 @@ class OrderRepository {
     _ => 'Order',
   };
 
-  /// Customer codes are scoped to the configured outlet location.
+
   String _customerCode() => 'C${SessionProvider.currentLocationId}1';
 
   Future<String> _nextBillNo(DatabaseExecutor database) async {
@@ -400,13 +397,13 @@ class OrderRepository {
     if (includeServiceChargeFlag) 'SC_Included': 0,
   };
 
-  /// Stores database bill dates without a time component.
+  
   String _dateOnly(DateTime date) =>
       '${date.year.toString().padLeft(4, '0')}-'
       '${date.month.toString().padLeft(2, '0')}-'
       '${date.day.toString().padLeft(2, '0')}';
 
-  /// Stores database bill times without seconds or fractional seconds.
+ 
   String _timeOnly(DateTime date) =>
       '${date.hour.toString().padLeft(2, '0')}:'
       '${date.minute.toString().padLeft(2, '0')}';

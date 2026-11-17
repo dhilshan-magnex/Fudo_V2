@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:fudo_v2/core/theme/global_colors.dart';
 
 enum HomeActionButtonMode { featured, tile, compact }

@@ -1,6 +1,5 @@
 part of '../dinein_page.dart';
 
-// Owns page state, lifecycle, and actions; layout is implemented by the view.
 abstract class _DineInController extends State<DineInPage> {
   List<DineInMenuItem> _visibleItems(_DineInData data) =>
       data.items.where((item) {
@@ -309,9 +308,6 @@ abstract class _DineInController extends State<DineInPage> {
     } else {
       try {
         await context.read<OrderProvider>().createOrder(
-          // The client ID is the only POS-level value currently available in
-          // the session. Replace this with a terminal/Counter_No setting when
-          // that configuration is added.
           posId: context.read<SessionProvider>().clientId ?? 'DEFAULT',
           type:
               widget.orderType ??

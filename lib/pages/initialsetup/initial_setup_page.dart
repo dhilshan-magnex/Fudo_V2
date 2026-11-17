@@ -9,7 +9,7 @@ import '../../data/sqlserver/usersetup_api.dart';
 import '../../data/sqlserver/customerdisplay_api.dart';
 import '../../data/sqlserver/cashdrawer_api.dart';
 import 'package:fudo_v2/core/config/server_settings.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:fudo_v2/core/theme/global_colors.dart';
 import 'package:fudo_v2/data/api/applicense_api.dart';
 import 'package:fudo_v2/data/api/posmast_api.dart';
