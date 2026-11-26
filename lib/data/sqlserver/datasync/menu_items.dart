@@ -30,8 +30,6 @@ class MenuItemsApi {
     required String menuId,
   }) async {
     _validateRequired(catCode, 'Cat_Code');
-    _validateRequired(catLv2Code, 'Cat_Lv2_Code');
-    _validateRequired(catLv3Code, 'Cat_Lv3_Code');
     _validateRequired(menuId, 'Menu_ID');
     final response = await _client.get(
       await _uri(
@@ -72,8 +70,6 @@ class MenuItemsApi {
     int? delivery,
   }) async {
     _validateRequired(catCode, 'Cat_Code');
-    _validateRequired(catLv2Code, 'Cat_Lv2_Code');
-    _validateRequired(catLv3Code, 'Cat_Lv3_Code');
     _validateRequired(menuName, 'Menu_Name');
     _validateRequired(menuId, 'Menu_ID');
     final response = await _client.post(

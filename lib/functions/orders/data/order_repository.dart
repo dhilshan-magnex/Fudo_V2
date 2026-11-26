@@ -1,4 +1,7 @@
 import 'package:fudo_v2/core/session/session_provider.dart';
+import 'package:fudo_v2/data/database/db_manager.dart';
+import 'package:fudo_v2/data/sqlserver/ordercreation/tableorder.dart';
+import 'package:fudo_v2/data/sqlserver/ordercreation/updflag.dart';
 import 'package:sqflite/sqflite.dart';
 import '../../dayend/day_end_serial_service.dart';
 import '../../orderdetails/order_details.dart';
@@ -10,9 +13,14 @@ const _detailTable = 'Tran_Detail';
 const _voidTransactionType = 'TV';
 
 class OrderRepository {
-  OrderRepository(this._database, this._kotService);
+  OrderRepository(
+    this._database,
+    this._kotService, {
+    TableOrderApi? tableOrderApi,
+  }) : _tableOrderApi = tableOrderApi ?? TableOrderApi();
   final OrderDatabase _database;
   final KotService _kotService;
+  final TableOrderApi _tableOrderApi;
   final _dayEndSerialService = DayEndSerialService();
 
   Future<String> createRefNo({
@@ -63,6 +71,11 @@ class OrderRepository {
   }
 
   Future<Order> createOrder(Order order) async {
+    // Client type 2: the bill is created on the server only (unpaid).
+    if (DataSourceManager.getDataSource() == DataSource.api) {
+      return _createServerOrder(order);
+    }
+
     final customerCode = _customerCode();
     final salesDate = await _dayEndSerialService.addSalesDate(
       currentDate: order.createdAt,
@@ -92,6 +105,39 @@ class OrderRepository {
       );
       return saved;
     });
+  }
+
+  /// Creates the bill through POST /api/bills without payment, using the
+  /// order's own Ref_Type, and returns the order with the server's bill no.
+  Future<Order> _createServerOrder(Order order) async {
+    final clientType = SessionProvider.currentClientType;
+    final header = UpdFlag.newRow({
+      'Ref_No': order.refNo,
+      'PAX': order.pax ?? 1,
+      'Counter_No': SessionProvider.currentCounterNo,
+      'Cashier_Code': SessionProvider.currentUserId,
+    }, clientType: clientType);
+    final details = order.items
+        .map(
+          (item) => Map<String, dynamic>.from(
+            UpdFlag.newRow({
+              'Menu_ID': item.id,
+              'Tran_Description': item.name,
+              'Tran_Qty': item.quantity,
+              'Unit_Price': item.unitPrice,
+              'Tran_Amount': item.subtotal,
+              'KOT_No': 1,
+            }, clientType: clientType),
+          ),
+        )
+        .toList();
+
+    final result = await _tableOrderApi.createBill(
+      header: Map<String, dynamic>.from(header),
+      details: details,
+      refType: _refType(order.type),
+    );
+    return order.copyWith(billNo: result.billNo.toString());
   }
 
   /// Saves additional items to an existing bill and updates its total.

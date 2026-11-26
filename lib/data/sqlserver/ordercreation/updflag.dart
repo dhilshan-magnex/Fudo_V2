@@ -26,6 +26,15 @@ class UpdFlag {
     required String clientType,
   }) => _withFlag(row, existing, clientType);
 
+  static List<Map<String, dynamic>> loadedRows(
+    Iterable<Map<String, dynamic>> rows, {
+    required String clientType,
+  }) => rows
+      .map((row) => Map<String, dynamic>.from(
+        loaded(row, clientType: clientType),
+      ))
+      .toList();
+
 
   static Map<String, Object?> databaseValues(Map<String, Object?> row) =>
       Map<String, Object?>.from(row)..remove(field);

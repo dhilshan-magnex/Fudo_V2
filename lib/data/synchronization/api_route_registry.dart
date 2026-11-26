@@ -21,6 +21,7 @@ import '../api/taxgroup_api.dart';
 import '../api/taxmaster_api.dart';
 import '../database/db_manager.dart';
 import '../sqlserver/users_api.dart';
+import '../sqlserver/datasync/server_master_sync.dart';
 
 typedef ApiSyncProgressHandler = void Function(ApiSyncProgress progress);
 
@@ -205,6 +206,7 @@ class ApiRouteRegistry {
     }
 
     try {
+      final masterSync = ServerMasterSync();
 
       // APP LICENSE
       await reportProgress('App License');
@@ -221,13 +223,15 @@ class ApiRouteRegistry {
       await reportProgress('Categories');
 
       final categoryResult = await CategoryApi()
-          .syncCategories(clearExistingData: clearExistingData)
+          .syncCategories(
+            clearExistingData: clearExistingData,
+            serverSync: masterSync,
+          )
           .timeout(syncTimeout);
 
       completedCount++;
 
       await reportProgress('Categories');
-
 
       // CATEGORY LEVELS
 
@@ -241,7 +245,6 @@ class ApiRouteRegistry {
 
       await reportProgress('Category Levels');
 
-   
       // CREDIT CARD MAST
 
       await reportProgress('Credit Cards');
@@ -254,7 +257,6 @@ class ApiRouteRegistry {
 
       await reportProgress('Credit Cards');
 
-      
       // CURRENCY MAST
 
       await reportProgress('Currencies');
@@ -267,9 +269,7 @@ class ApiRouteRegistry {
 
       await reportProgress('Currencies');
 
-      
       // DISCOUNT MAST
-      
 
       await reportProgress('Discounts');
 
@@ -281,20 +281,21 @@ class ApiRouteRegistry {
 
       await reportProgress('Discounts');
 
-      
       // MENU ITEMS
-      
+
       await reportProgress('Menu Items');
 
       final menuItemResult = await MenuItemApi()
-          .syncMenuItems(clearExistingData: clearExistingData)
+          .syncMenuItems(
+            clearExistingData: clearExistingData,
+            serverSync: masterSync,
+          )
           .timeout(syncTimeout);
 
       completedCount++;
 
       await reportProgress('Menu Items');
 
-      
       // MORE SIZES
 
       await reportProgress('More Sizes');
@@ -306,7 +307,6 @@ class ApiRouteRegistry {
       completedCount++;
 
       await reportProgress('More Sizes');
-
 
       // POS MAST
 
@@ -320,7 +320,6 @@ class ApiRouteRegistry {
 
       await reportProgress('POS Master');
 
-      
       // SECTION MASTER
 
       var usersResult = 0;
@@ -376,7 +375,6 @@ class ApiRouteRegistry {
 
       await reportProgress('Sections');
 
-      
       // SHOP INFO
 
       await reportProgress('Shop Information');
@@ -389,9 +387,7 @@ class ApiRouteRegistry {
 
       await reportProgress('Shop Information');
 
-     
       // SIDE ITEMS
-      
 
       await reportProgress('Side Items');
 
@@ -402,7 +398,6 @@ class ApiRouteRegistry {
       completedCount++;
 
       await reportProgress('Side Items');
-
 
       // TABLE LAYOUT
 
@@ -416,9 +411,7 @@ class ApiRouteRegistry {
 
       await reportProgress('Table Layout');
 
-      
       // TAX GROUP
-      
 
       await reportProgress('Tax Groups');
 
@@ -429,7 +422,6 @@ class ApiRouteRegistry {
       completedCount++;
 
       await reportProgress('Tax Groups');
-
 
       // TAX MASTER
 

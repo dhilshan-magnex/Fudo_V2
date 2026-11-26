@@ -5,6 +5,7 @@ import 'api_http_client.dart';
 import 'package:sqflite/sqflite.dart';
 import '../../core/config/api_config.dart';
 import '../database/db_manager.dart';
+import '../sqlserver/datasync/server_master_sync.dart';
 
 class CategoryApi {
   CategoryApi({http.Client? client})
@@ -24,6 +25,8 @@ class CategoryApi {
     String? categoryLvl3Url,
     Map<String, String>? headers,
     bool clearExistingData = false,
+    String? clientType,
+    ServerMasterSync? serverSync,
   }) async {
     final results = await Future.wait([
       _fetchCategoryRows(
@@ -46,6 +49,19 @@ class CategoryApi {
       categoryLvl3: results[2],
     );
 
+    if (DataSourceManager.getDataSource(clientType) == DataSource.api) {
+      final server = serverSync ?? ServerMasterSync(client: _client);
+      // Await each level so parent rows exist before their children.
+      final level1 = await server.saveLevel1(payload.categoryLvl1);
+      final level2 = await server.saveLevel2(payload.categoryLvl2);
+      final level3 = await server.saveLevel3(payload.categoryLvl3);
+      return CategorySyncResult(
+        categoryTypes: 0,
+        categoryLvl1: level1,
+        categoryLvl2: level2,
+        categoryLvl3: level3,
+      );
+    }
     final result = await saveCategories(
       payload,
       clearExistingData: clearExistingData,

@@ -1,8 +1,6 @@
-import 'dart:convert';
-
+import 'dart:convert'; 
 import 'package:sqflite/sqflite.dart';
 import 'package:http/http.dart' as http;
-
 import '../../core/config/server_settings.dart';
 import '../../functions/uservalidation/app_functions.dart';
 import 'db_manager.dart';
@@ -32,7 +30,7 @@ class DummyData {
       {
         'Group_Code': 'ADMIN',
         'Group_Name': 'Demo Administrators',
-        'Group_Descr': 'Demo billing and data sync access',
+        'Group_Descr': 'Demo billing and sync access',
       },
       {
         'Group_Code': 'CASH',

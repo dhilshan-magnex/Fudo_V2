@@ -4,6 +4,7 @@ import 'api_http_client.dart';
 import 'package:sqflite/sqflite.dart';
 import '../../core/config/api_config.dart';
 import '../database/db_manager.dart';
+import '../sqlserver/datasync/server_master_sync.dart';
 
 class MenuItemApi {
   MenuItemApi({http.Client? client})
@@ -17,12 +18,18 @@ class MenuItemApi {
     String? apiUrl,
     Map<String, String>? headers,
     bool clearExistingData = false,
+    String? clientType,
+    ServerMasterSync? serverSync,
   }) async {
     final rows = await _fetchRows(
       apiUrl ?? ApiConfig.url(MenuItemApi.menuItemEndpoint),
       headers: headers,
     );
 
+    if (DataSourceManager.getDataSource(clientType) == DataSource.api) {
+      final server = serverSync ?? ServerMasterSync(client: _client);
+      return MenuItemSyncResult(savedCount: await server.saveMenuItems(rows));
+    }
     return saveMenuItemRows(rows, clearExistingData: clearExistingData);
   }
 
