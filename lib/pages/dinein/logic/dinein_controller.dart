@@ -127,11 +127,19 @@ abstract class _DineInController extends State<DineInPage> {
         }
       }
     }
-    final database = await DBManager.getDatabase(AppDatabase.fudo);
-    final results = await Future.wait([
-      database.query('Menu_Items'),
-      database.query('Category_Lvl1'),
-    ]);
+    final List<List<Map<String, dynamic>>> results;
+    if (DataSourceManager.getDataSource() == DataSource.api) {
+      results = await Future.wait([
+        MenuItemsApi().getMenuItems(),
+        CategoryLvl1Api().getCategories(),
+      ]);
+    } else {
+      final database = await DBManager.getDatabase(AppDatabase.fudo);
+      results = await Future.wait([
+        database.query('Menu_Items'),
+        database.query('Category_Lvl1'),
+      ]);
+    }
     final categories =
         results[1]
             .map(DineInCategory.fromRow)
@@ -298,11 +306,12 @@ abstract class _DineInController extends State<DineInPage> {
           waiterName: order.waiterName,
           pax: order.pax,
         );
-      } catch (_) {
+      } catch (error, stackTrace) {
+        debugPrint('ORDER-001: $error\n$stackTrace');
         if (!mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Error code: ORDER-001')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error code: ORDER-001\n$error')),
+        );
         return;
       }
     } else {
@@ -332,11 +341,12 @@ abstract class _DineInController extends State<DineInPage> {
           waiterName: widget.waiterName,
           pax: widget.pax,
         );
-      } catch (_) {
+      } catch (error, stackTrace) {
+        debugPrint('ORDER-002: $error\n$stackTrace');
         if (!mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Error code: ORDER-002')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error code: ORDER-002\n$error')),
+        );
         return;
       }
     }

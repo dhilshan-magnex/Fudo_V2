@@ -16,11 +16,6 @@ class TableOrderApi {
   final http.Client _client;
   final String _baseUrl;
 
-  /// POST /api/bills – saves a Table Order without payment.
-
-  ///
-  /// [refType] defaults to `TO`; other unpaid order types (QS, TA, DL) can be
-  /// saved through the same endpoint by passing their own Ref_Type.
   Future<TableOrderResult> createBill({
     required Map<String, dynamic> header,
     required List<Map<String, dynamic>> details,

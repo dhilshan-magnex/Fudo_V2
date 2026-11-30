@@ -1,5 +1,6 @@
 import 'package:fudo_v2/core/session/session_provider.dart';
 import 'package:fudo_v2/data/database/db_manager.dart';
+import 'package:fudo_v2/data/sqlserver/ordercreation/billing.dart';
 import 'package:fudo_v2/data/sqlserver/ordercreation/tableorder.dart';
 import 'package:fudo_v2/data/sqlserver/ordercreation/updflag.dart';
 import 'package:sqflite/sqflite.dart';
@@ -11,16 +12,22 @@ import 'order_database.dart';
 const _headerTable = 'Tran_Header';
 const _detailTable = 'Tran_Detail';
 const _voidTransactionType = 'TV';
+const _kotCounterTable = 'Server_Kot_Counter';
 
 class OrderRepository {
   OrderRepository(
     this._database,
     this._kotService, {
     TableOrderApi? tableOrderApi,
-  }) : _tableOrderApi = tableOrderApi ?? TableOrderApi();
+    BillingApi? billingApi,
+  }) : _tableOrderApi = tableOrderApi ?? TableOrderApi(),
+       _billingApi = billingApi ?? BillingApi();
   final OrderDatabase _database;
   final KotService _kotService;
   final TableOrderApi _tableOrderApi;
+  final BillingApi _billingApi;
+
+  bool get _usesServer => DataSourceManager.getDataSource() == DataSource.api;
   final _dayEndSerialService = DayEndSerialService();
 
   Future<String> createRefNo({
@@ -107,10 +114,10 @@ class OrderRepository {
     });
   }
 
-  /// Creates the bill through POST /api/bills without payment, using the
-  /// order's own Ref_Type, and returns the order with the server's bill no.
+  /// Creates the bill through POST 
   Future<Order> _createServerOrder(Order order) async {
     final clientType = SessionProvider.currentClientType;
+    final kotNo = await _nextServerKotNo(order.createdAt);
     final header = UpdFlag.newRow({
       'Ref_No': order.refNo,
       'PAX': order.pax ?? 1,
@@ -126,7 +133,7 @@ class OrderRepository {
               'Tran_Qty': item.quantity,
               'Unit_Price': item.unitPrice,
               'Tran_Amount': item.subtotal,
-              'KOT_No': 1,
+              'KOT_No': kotNo,
             }, clientType: clientType),
           ),
         )
@@ -148,6 +155,7 @@ class OrderRepository {
     if (order.items.isEmpty) {
       throw ArgumentError('At least one item must be added to an order.');
     }
+    if (_usesServer) return _addItemsToServerOrder(order);
 
     final db = await _database.database;
     await db.transaction((tx) async {
@@ -189,8 +197,85 @@ class OrderRepository {
     });
   }
 
+  //Client type =2 KOT NO
+  Future<void> _addItemsToServerOrder(Order order) async {
+    final refType = _refType(order.type);
+    if (!BillingApi.updatableRefTypes.contains(refType)) {
+      throw StateError(
+        'Items can only be added to Table orders on the server '
+        '(this bill is $refType).',
+      );
+    }
+
+    final billNo = int.parse(order.billNo!);
+    final bill = await _billingApi.getBill(billNo);
+    final rawDetails = bill['details'];
+    final existingDetails = rawDetails is List
+        ? rawDetails
+              .whereType<Map>()
+              .map(
+                (row) => Map<String, dynamic>.from(
+                  UpdFlag.databaseValues(Map<String, Object?>.from(row)),
+                ),
+              )
+              .toList()
+        : <Map<String, dynamic>>[];
+
+    // Same as client type 1: added items go to the kitchen as a new KOT,
+    // taking the next running number for the day.
+    final kotNo = await _nextServerKotNo(order.createdAt);
+
+    final newDetails = order.items
+        .map(
+          (item) => <String, dynamic>{
+            'Menu_ID': item.id,
+            'Tran_Description': item.name,
+            'Tran_Qty': item.quantity,
+            'Unit_Price': item.unitPrice,
+            'Tran_Amount': item.subtotal,
+            'KOT_No': kotNo,
+          },
+        )
+        .toList();
+
+    await _billingApi.updateBill(
+      billNo: billNo,
+      header: {'Ref_Type': refType, 'PAX': ?order.pax},
+      details: [...existingDetails, ...newDetails],
+    );
+  }
+
+  /// Client type 2: next KOT number for the day, used for new orders and for
+  /// items added to an order.
+  Future<int> _nextServerKotNo(DateTime date) async {
+    final db = await _database.database;
+    return db.transaction((tx) async {
+      await tx.execute(
+        'CREATE TABLE IF NOT EXISTS $_kotCounterTable '
+        '(Kot_Date TEXT PRIMARY KEY, Last_Kot_No INTEGER NOT NULL)',
+      );
+      final day = _dateOnly(date);
+      final rows = await tx.query(
+        _kotCounterTable,
+        columns: const ['Last_Kot_No'],
+        where: 'Kot_Date = ?',
+        whereArgs: [day],
+        limit: 1,
+      );
+      final next = rows.isEmpty
+          ? 1
+          : (rows.single['Last_Kot_No'] as num).toInt() + 1;
+      await tx.insert(_kotCounterTable, {
+        'Kot_Date': day,
+        'Last_Kot_No': next,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      return next;
+    });
+  }
+
   /// Marks every detail row for a bill as open for additional items.
   Future<void> markBillOpenForAddItems(String billNo) async {
+    if (_usesServer) return;
     final db = await _database.database;
     final updatedRows = await db.update(
       _detailTable,
@@ -204,6 +289,7 @@ class OrderRepository {
   }
 
   Future<void> markBillAddItemsConfirmed(String billNo) async {
+    if (_usesServer) return;
     final db = await _database.database;
     await db.update(
       _detailTable,
@@ -235,14 +321,13 @@ class OrderRepository {
         throw StateError('Item $menuId was not found on bill $billNo.');
       }
 
-
       final saleLine = detailRows.lastWhere(
         (row) => row['Tran_Type'] != _voidTransactionType,
         orElse: () => throw StateError(
           'No sale line was found for item $menuId on bill $billNo.',
         ),
       );
-   
+
       final currentQuantity = detailRows
           .where((row) => row['Tran_Type'] != _voidTransactionType)
           .fold<int>(
@@ -353,8 +438,8 @@ class OrderRepository {
     return null;
   }
 
-  
   Future<List<Map<String, Object?>>> getBillingItemRows(String billNo) async {
+    if (_usesServer) return _getServerBillingItemRows(billNo);
     final db = await _database.database;
     return db.query(
       _detailTable,
@@ -362,6 +447,28 @@ class OrderRepository {
       whereArgs: [int.parse(billNo)],
       orderBy: 'Line_No ASC',
     );
+  }
+
+  /// Client type 2: loads the bill.
+  Future<List<Map<String, Object?>>> _getServerBillingItemRows(
+    String billNo,
+  ) async {
+    final bill = await _billingApi.getBill(int.parse(billNo));
+    final details = bill['details'];
+    if (details is! List) return const [];
+
+    int? asInt(Object? value) =>
+        value is num ? value.toInt() : int.tryParse(value?.toString() ?? '');
+
+    final rows = details
+        .whereType<Map>()
+        .map((row) => UpdFlag.databaseValues(Map<String, Object?>.from(row)))
+        .where((row) => (asInt(row['Child_Line_No']) ?? 0) == 0)
+        .toList();
+    rows.sort(
+      (a, b) => (asInt(a['Line_No']) ?? 0).compareTo(asInt(b['Line_No']) ?? 0),
+    );
+    return rows;
   }
 
   Future<void> delete(String refNo) async {
@@ -405,7 +512,6 @@ class OrderRepository {
     _ => 'Order',
   };
 
-
   String _customerCode() => 'C${SessionProvider.currentLocationId}1';
 
   Future<String> _nextBillNo(DatabaseExecutor database) async {
@@ -443,13 +549,11 @@ class OrderRepository {
     if (includeServiceChargeFlag) 'SC_Included': 0,
   };
 
-  
   String _dateOnly(DateTime date) =>
       '${date.year.toString().padLeft(4, '0')}-'
       '${date.month.toString().padLeft(2, '0')}-'
       '${date.day.toString().padLeft(2, '0')}';
 
- 
   String _timeOnly(DateTime date) =>
       '${date.hour.toString().padLeft(2, '0')}:'
       '${date.minute.toString().padLeft(2, '0')}';
@@ -496,14 +600,16 @@ class OrderRepository {
       items: List.unmodifiable(items),
       status: (row['Recall_Bill_Flag'] as num?)?.toInt() == 1
           ? OrderStatus.voided
-          : detailRows.isNotEmpty && detailRows.every(
-              (detail) =>
-                  detail['Cashier_Code']?.toString().isNotEmpty ?? false,
-            )
+          : detailRows.isNotEmpty &&
+                detailRows.every(
+                  (detail) =>
+                      detail['Cashier_Code']?.toString().isNotEmpty ?? false,
+                )
           ? OrderStatus.paid
           : OrderStatus.open,
       createdAt:
-          DateTime.tryParse(row['Bill_Date'] as String? ?? '') ?? DateTime.now(),
+          DateTime.tryParse(row['Bill_Date'] as String? ?? '') ??
+          DateTime.now(),
       posId: row['Counter_No'] as String? ?? '',
       tableNumber:
           row['Header_Ref']?.toString() ??

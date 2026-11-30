@@ -274,7 +274,7 @@ class DummyData {
         'Group_Code': 'CASH',
         'Screen_ID': AppFunctions.dataSyncScreen,
         'Function_ID': AppFunctions.dataSync,
-        'Access_Lvl': 0,
+        'Access_Lvl': 1,
       },
     ],
     'Print_Mast': [
