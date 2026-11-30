@@ -1,7 +1,7 @@
-import '../sqlserver/posprinter_api.dart';
+import '../sqlserver/posprinter_server_api.dart';
 import '../sqlserver/usersetup_api.dart';
-import '../sqlserver/customerdisplay_api.dart';
-import '../sqlserver/cashdrawer_api.dart';
+import '../sqlserver/customerdisplay_server_api.dart';
+import '../sqlserver/cashdrawer_server_api.dart';
 import 'dart:developer' as developer;
 
 import '../api/applicense_api.dart';

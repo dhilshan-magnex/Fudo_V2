@@ -55,7 +55,8 @@ abstract class _DeliveryController extends State<DeliveryPage> {
     );
     try {
       customer = await customer.save();
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('Delivery: could not save customer: $error\n$stackTrace');
       if (!mounted) return;
       setState(() => _isOpeningDineIn = false);
       ScaffoldMessenger.of(context).showSnackBar(

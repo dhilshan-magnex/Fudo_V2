@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'api_http_client.dart';
 import 'package:sqflite/sqflite.dart';
@@ -95,8 +94,6 @@ class CategoryApi {
     }
 
     if (response.body.trim().isEmpty) {
-      debugPrint('EMPTY RESPONSE');
-
       return const [];
     }
 

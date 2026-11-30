@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../../../core/config/server_settings.dart';
 import '../../api/api_http_client.dart';
-import 'updflag.dart';
+import 'updflag_server.dart';
 
 // API client for Quick Service bills (`Ref_Type == QS`).
 class QuickServiceApi {

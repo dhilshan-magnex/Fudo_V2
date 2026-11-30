@@ -24,7 +24,8 @@ class OrderProvider extends ChangeNotifier {
     notifyListeners();
     try {
       _orders = await _repository.getAll();
-    } catch (error) {
+    } catch (error, stackTrace) {
+      debugPrint('ORDER-LOAD: Could not load orders: $error\n$stackTrace');
       _error = error;
     } finally {
       _isLoading = false;

@@ -384,7 +384,8 @@ abstract class _DineInController extends State<DineInPage> {
       );
       if (mounted) setState(() => _editingExistingItems = false);
       return true;
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('ORDER-003: $error\n$stackTrace');
       if (mounted) {
         ScaffoldMessenger.of(
           context,

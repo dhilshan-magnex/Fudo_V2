@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import '../../../core/config/server_settings.dart';
 import '../../../core/session/session_provider.dart';
 import '../../api/api_http_client.dart';
-import 'updflag.dart';
+import 'updflag_server.dart';
 
 /// API client for working with saved bills by bill number.
 class BillingApi {

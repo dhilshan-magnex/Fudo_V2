@@ -6,9 +6,9 @@ import '../../functions/uservalidation/app_functions.dart';
 import 'db_manager.dart';
 import '../sqlserver/users_api.dart';
 import '../sqlserver/usersetup_api.dart';
-import '../sqlserver/customerdisplay_api.dart';
-import '../sqlserver/cashdrawer_api.dart';
-import '../sqlserver/posprinter_api.dart';
+import '../sqlserver/customerdisplay_server_api.dart';
+import '../sqlserver/cashdrawer_server_api.dart';
+import '../sqlserver/posprinter_server_api.dart';
 
 class DummyTableResult {
   DummyTableResult(this.table);

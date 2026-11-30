@@ -1,8 +1,8 @@
 import 'package:fudo_v2/core/session/session_provider.dart';
 import 'package:fudo_v2/data/database/db_manager.dart';
-import 'package:fudo_v2/data/sqlserver/ordercreation/billing.dart';
-import 'package:fudo_v2/data/sqlserver/ordercreation/tableorder.dart';
-import 'package:fudo_v2/data/sqlserver/ordercreation/updflag.dart';
+import 'package:fudo_v2/data/sqlserver/ordercreation/billing_server.dart';
+import 'package:fudo_v2/data/sqlserver/ordercreation/tableorder_server.dart';
+import 'package:fudo_v2/data/sqlserver/ordercreation/updflag_server.dart';
 import 'package:sqflite/sqflite.dart';
 import '../../dayend/day_end_serial_service.dart';
 import '../../orderdetails/order_details.dart';

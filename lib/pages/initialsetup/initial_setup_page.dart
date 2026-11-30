@@ -4,10 +4,10 @@ import 'dart:async';
 
 import 'package:http/http.dart' as http;
 
-import '../../data/sqlserver/posprinter_api.dart';
+import '../../data/sqlserver/posprinter_server_api.dart';
 import '../../data/sqlserver/usersetup_api.dart';
-import '../../data/sqlserver/customerdisplay_api.dart';
-import '../../data/sqlserver/cashdrawer_api.dart';
+import '../../data/sqlserver/customerdisplay_server_api.dart';
+import '../../data/sqlserver/cashdrawer_server_api.dart';
 import 'package:fudo_v2/core/config/server_settings.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:fudo_v2/core/theme/global_colors.dart';

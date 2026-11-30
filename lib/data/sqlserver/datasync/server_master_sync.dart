@@ -154,8 +154,12 @@ class ServerMasterSync {
       if (!existing.contains(id)) {
         try {
           await create(source);
-        } catch (error) {
-          throw Exception('Could not sync record $id: $error');
+        } catch (error, stackTrace) {
+          // Keep the original stack trace so the failing line is still visible.
+          Error.throwWithStackTrace(
+            Exception('Could not sync record $id: $error'),
+            stackTrace,
+          );
         }
         existing.add(id);
       }

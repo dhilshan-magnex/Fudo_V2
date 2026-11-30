@@ -114,7 +114,9 @@ class _LoginPageState extends State<LoginPage> {
         groupCode: user['Group_Code']?.toString(),
         groupName: user['Group_Name']?.toString(),
       );
+      if (!mounted) return;
       await context.read<OrderProvider>().load();
+      if (!mounted) return;
 
       setState(() {
         _isLoggingIn = false;

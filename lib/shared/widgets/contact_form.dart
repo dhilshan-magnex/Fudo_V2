@@ -242,7 +242,8 @@ class _ContactFormState extends State<ContactForm> {
         anniversary: _anniversaryController.text.trim(),
       ).save();
       if (mounted) Navigator.of(context).pop(contact);
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('ContactForm: could not save contact: $error\n$stackTrace');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(

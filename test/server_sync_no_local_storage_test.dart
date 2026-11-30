@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:fudo_v2/data/sqlserver/cashdrawer_api.dart';
-import 'package:fudo_v2/data/sqlserver/customerdisplay_api.dart';
-import 'package:fudo_v2/data/sqlserver/posprinter_api.dart';
+import 'package:fudo_v2/data/sqlserver/cashdrawer_server_api.dart';
+import 'package:fudo_v2/data/sqlserver/customerdisplay_server_api.dart';
+import 'package:fudo_v2/data/sqlserver/posprinter_server_api.dart';
 import 'package:fudo_v2/data/sqlserver/users_api.dart';
 import 'package:fudo_v2/data/sqlserver/usersetup_api.dart';
 
