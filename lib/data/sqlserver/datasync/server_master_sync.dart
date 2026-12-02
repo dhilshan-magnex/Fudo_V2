@@ -4,18 +4,30 @@ import 'category_lvl1.dart';
 import 'category_lvl2.dart';
 import 'category_lvl3.dart';
 import 'menu_items.dart';
+import '../creditcardmast_server.dart';
+import '../discountmast_server.dart';
+import '../moresizes_server.dart';
+import '../sideitems_server.dart';
 
 class ServerMasterSync {
   ServerMasterSync({http.Client? client, String? baseUrl})
     : _level1 = CategoryLvl1Api(client: client, baseUrl: baseUrl),
       _level2 = CategoryLvl2Api(client: client, baseUrl: baseUrl),
       _level3 = CategoryLvl3Api(client: client, baseUrl: baseUrl),
-      _menu = MenuItemsApi(client: client, baseUrl: baseUrl);
+      _menu = MenuItemsApi(client: client, baseUrl: baseUrl),
+      _creditCards = CreditCardMastServerApi(client: client, baseUrl: baseUrl),
+      _discounts = DiscountMastServerApi(client: client, baseUrl: baseUrl),
+      _moreSizes = MoreSizesServerApi(client: client, baseUrl: baseUrl),
+      _sideItems = SideItemsServerApi(client: client, baseUrl: baseUrl);
 
   final CategoryLvl1Api _level1;
   final CategoryLvl2Api _level2;
   final CategoryLvl3Api _level3;
   final MenuItemsApi _menu;
+  final CreditCardMastServerApi _creditCards;
+  final DiscountMastServerApi _discounts;
+  final MoreSizesServerApi _moreSizes;
+  final SideItemsServerApi _sideItems;
   final List<Map<String, dynamic>> _level3Records = [];
 
   Future<int> saveLevel1(List<Map<String, dynamic>> rows) => _save(
@@ -64,6 +76,61 @@ class ServerMasterSync {
         catLv3Name: r.requiredText('Cat_Lv3_Name'),
       );
     },
+  );
+
+  /// Saves CreditCard_Mast rows to the server, skipping codes it already has.
+  Future<int> saveCreditCards(List<Map<String, dynamic>> rows) => _save(
+    rows,
+    _creditCards.getCreditCards,
+    const ['CC_Code'],
+    (r) => _creditCards.createCreditCard(
+      ccCode: r.requiredText('CC_Code'),
+      ccName: r.text('CC_Name'),
+      ccStartDigit: r.text('CC_Start_Digit'),
+    ),
+  );
+
+  /// Saves Discount_Mast rows to the server, skipping codes it already has.
+  Future<int> saveDiscounts(List<Map<String, dynamic>> rows) => _save(
+    rows,
+    _discounts.getDiscounts,
+    const ['Discount_Code'],
+    (r) => _discounts.createDiscount(
+      discountCode: r.requiredText('Discount_Code'),
+      discountName: r.text('Discount_Name'),
+      discountRate: r.number('Discount_Rate'),
+      userGroupCode: r.text('User_Group_Code'),
+      catType: r.text('Cat_Type'),
+    ),
+  );
+
+  /// Saves More_Size rows to the server, skipping Menu_ID + MS_Menu_ID pairs
+  /// it already has.
+  Future<int> saveMoreSizes(List<Map<String, dynamic>> rows) => _save(
+    rows,
+    _moreSizes.getMoreSizes,
+    const ['Menu_ID', 'MS_Menu_ID'],
+    (r) => _moreSizes.createMoreSize(
+      menuId: r.requiredText('Menu_ID'),
+      msMenuId: r.requiredText('MS_Menu_ID'),
+    ),
+  );
+
+  /// Saves Side_Items rows to the server, skipping Menu_ID + Side_Menu_ID
+  /// pairs it already has.
+  Future<int> saveSideItems(List<Map<String, dynamic>> rows) => _save(
+    rows,
+    _sideItems.getSideItems,
+    const ['Menu_ID', 'Side_Menu_ID'],
+    (r) => _sideItems.createSideItem(
+      menuId: r.requiredText('Menu_ID'),
+      sideMenuId: r.requiredText('Side_Menu_ID'),
+      sideMenuPrice: r.number('Side_Menu_Price'),
+      // Older source data may still use the misspelled "Dellvery_Price".
+      deliveryPrice: r.number('Delivery_Price') ?? r.number('Dellvery_Price'),
+      takeAwayPrice: r.number('TakeAway_Price'),
+      sideMenuGroup: r.integer('Side_Menu_Group'),
+    ),
   );
 
   Future<int> saveMenuItems(List<Map<String, dynamic>> rows) async {

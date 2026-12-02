@@ -4,6 +4,7 @@ import 'api_http_client.dart';
 import 'package:sqflite/sqflite.dart';
 import '../../core/config/api_config.dart';
 import '../database/db_manager.dart';
+import '../sqlserver/datasync/server_master_sync.dart';
 
 class MoreSizesApi {
   MoreSizesApi({http.Client? client})
@@ -17,12 +18,19 @@ class MoreSizesApi {
     String? apiUrl,
     Map<String, String>? headers,
     bool clearExistingData = false,
+    String? clientType,
+    ServerMasterSync? serverSync,
   }) async {
     final rows = await _fetchRows(
       apiUrl ?? ApiConfig.url(MoreSizesApi.moreSizesEndpoint),
       headers: headers,
     );
 
+    // Client type 2: save to the SQL Server API only, never to local SQLite.
+    if (DataSourceManager.getDataSource(clientType) == DataSource.api) {
+      final server = serverSync ?? ServerMasterSync(client: _client);
+      return MoreSizesSyncResult(savedCount: await server.saveMoreSizes(rows));
+    }
     return saveMoreSizeRows(rows, clearExistingData: clearExistingData);
   }
 

@@ -4,6 +4,7 @@ import 'api_http_client.dart';
 import 'package:sqflite/sqflite.dart';
 import '../../core/config/api_config.dart';
 import '../database/db_manager.dart';
+import '../sqlserver/datasync/server_master_sync.dart';
 
 class DiscountMastApi {
   DiscountMastApi({http.Client? client})
@@ -17,12 +18,21 @@ class DiscountMastApi {
     String? apiUrl,
     Map<String, String>? headers,
     bool clearExistingData = false,
+    String? clientType,
+    ServerMasterSync? serverSync,
   }) async {
     final rows = await _fetchRows(
       apiUrl ?? ApiConfig.url(DiscountMastApi.discountMastEndpoint),
       headers: headers,
     );
 
+    // Client type 2: save to the SQL Server API only, never to local SQLite.
+    if (DataSourceManager.getDataSource(clientType) == DataSource.api) {
+      final server = serverSync ?? ServerMasterSync(client: _client);
+      return DiscountMastSyncResult(
+        savedCount: await server.saveDiscounts(rows),
+      );
+    }
     return saveDiscountMastRows(rows, clearExistingData: clearExistingData);
   }
 

@@ -250,7 +250,10 @@ class ApiRouteRegistry {
       await reportProgress('Credit Cards');
 
       final creditCardResult = await CreditCardMastApi()
-          .syncCreditCardMast(clearExistingData: clearExistingData)
+          .syncCreditCardMast(
+            clearExistingData: clearExistingData,
+            serverSync: masterSync,
+          )
           .timeout(syncTimeout);
 
       completedCount++;
@@ -274,7 +277,10 @@ class ApiRouteRegistry {
       await reportProgress('Discounts');
 
       final discountResult = await DiscountMastApi()
-          .syncDiscountMast(clearExistingData: clearExistingData)
+          .syncDiscountMast(
+            clearExistingData: clearExistingData,
+            serverSync: masterSync,
+          )
           .timeout(syncTimeout);
 
       completedCount++;
@@ -301,7 +307,10 @@ class ApiRouteRegistry {
       await reportProgress('More Sizes');
 
       final moreSizesResult = await MoreSizesApi()
-          .syncMoreSizes(clearExistingData: clearExistingData)
+          .syncMoreSizes(
+            clearExistingData: clearExistingData,
+            serverSync: masterSync,
+          )
           .timeout(syncTimeout);
 
       completedCount++;
@@ -392,7 +401,10 @@ class ApiRouteRegistry {
       await reportProgress('Side Items');
 
       final sideItemsResult = await SideItemsApi()
-          .syncSideItems(clearExistingData: clearExistingData)
+          .syncSideItems(
+            clearExistingData: clearExistingData,
+            serverSync: masterSync,
+          )
           .timeout(syncTimeout);
 
       completedCount++;

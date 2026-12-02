@@ -330,6 +330,22 @@ class DBManager {
         'ALTER TABLE Tran_Header ADD COLUMN Bill_Time TEXT',
       );
     }
+
+    // Older installs have the misspelled Side_Items.Dellvery_Price column.
+    final sideItemColumns = await database.rawQuery(
+      'PRAGMA table_info(Side_Items)',
+    );
+    final hasLegacyDeliveryPrice = sideItemColumns.any(
+      (column) => column['name']?.toString() == 'Dellvery_Price',
+    );
+    final hasDeliveryPrice = sideItemColumns.any(
+      (column) => column['name']?.toString() == 'Delivery_Price',
+    );
+    if (hasLegacyDeliveryPrice && !hasDeliveryPrice) {
+      await database.execute(
+        'ALTER TABLE Side_Items RENAME COLUMN Dellvery_Price TO Delivery_Price',
+      );
+    }
   }
 
   static Future<void> _refreshInvalidDatabase(

@@ -101,7 +101,6 @@ class UserSetupApi {
       'Screen_ID': screenId,
     });
     // This API reports an empty permission set as a domain-specific 404.
-    // Keep missing routes and other server errors visible to callers.
     if (response.statusCode == 404) {
       try {
         final payload = jsonDecode(response.body);

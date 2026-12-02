@@ -4,6 +4,7 @@ import 'api_http_client.dart';
 import 'package:sqflite/sqflite.dart';
 import '../../core/config/api_config.dart';
 import '../database/db_manager.dart';
+import '../sqlserver/datasync/server_master_sync.dart';
 
 class SideItemsApi {
   SideItemsApi({http.Client? client})
@@ -17,12 +18,19 @@ class SideItemsApi {
     String? apiUrl,
     Map<String, String>? headers,
     bool clearExistingData = false,
+    String? clientType,
+    ServerMasterSync? serverSync,
   }) async {
     final rows = await _fetchRows(
       apiUrl ?? ApiConfig.url(SideItemsApi.sideItemsEndpoint),
       headers: headers,
     );
 
+    
+    if (DataSourceManager.getDataSource(clientType) == DataSource.api) {
+      final server = serverSync ?? ServerMasterSync(client: _client);
+      return SideItemsSyncResult(savedCount: await server.saveSideItems(rows));
+    }
     return saveSideItemsRows(rows, clearExistingData: clearExistingData);
   }
 
@@ -127,7 +135,7 @@ class SideItemsPayload {
     'Side_Menu_ID',
     'Side_Menu_Price',
     'Side_Menu_Group',
-    'Dellvery_Price',
+    'Delivery_Price',
     'TakeAway_Price',
   };
 
