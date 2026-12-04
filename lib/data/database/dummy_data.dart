@@ -4,10 +4,10 @@ import 'package:http/http.dart' as http;
 import '../../core/config/server_settings.dart';
 import '../../functions/uservalidation/app_functions.dart';
 import 'db_manager.dart';
-import '../sqlserver/users_api.dart';
-import '../sqlserver/usersetup_api.dart';
-import '../sqlserver/customerdisplay_server_api.dart';
-import '../sqlserver/cashdrawer_server_api.dart';
+import '../sqlserver/users_server.dart';
+import '../sqlserver/usersetup_server.dart';
+import '../sqlserver/customerdisplay_server.dart';
+import '../sqlserver/cashdrawer_server.dart';
 import '../sqlserver/posprinter_server_api.dart';
 
 class DummyTableResult {

@@ -1,13 +1,15 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'category_lvl1.dart';
-import 'category_lvl2.dart';
-import 'category_lvl3.dart';
-import 'menu_items.dart';
+import 'categorylvl1_server.dart';
+import 'categorylvl2_server.dart';
+import 'categorylvl3_server.dart';
+import 'menuitems_server.dart';
 import '../creditcardmast_server.dart';
 import '../discountmast_server.dart';
 import '../moresizes_server.dart';
 import '../sideitems_server.dart';
+import '../taxgroup_server.dart';
+import '../taxmaster_server.dart';
 
 class ServerMasterSync {
   ServerMasterSync({http.Client? client, String? baseUrl})
@@ -18,7 +20,9 @@ class ServerMasterSync {
       _creditCards = CreditCardMastServerApi(client: client, baseUrl: baseUrl),
       _discounts = DiscountMastServerApi(client: client, baseUrl: baseUrl),
       _moreSizes = MoreSizesServerApi(client: client, baseUrl: baseUrl),
-      _sideItems = SideItemsServerApi(client: client, baseUrl: baseUrl);
+      _sideItems = SideItemsServerApi(client: client, baseUrl: baseUrl),
+      _taxGroups = TaxGroupServerApi(client: client, baseUrl: baseUrl),
+      _taxMasters = TaxMasterServerApi(client: client, baseUrl: baseUrl);
 
   final CategoryLvl1Api _level1;
   final CategoryLvl2Api _level2;
@@ -28,6 +32,8 @@ class ServerMasterSync {
   final DiscountMastServerApi _discounts;
   final MoreSizesServerApi _moreSizes;
   final SideItemsServerApi _sideItems;
+  final TaxGroupServerApi _taxGroups;
+  final TaxMasterServerApi _taxMasters;
   final List<Map<String, dynamic>> _level3Records = [];
 
   Future<int> saveLevel1(List<Map<String, dynamic>> rows) => _save(
@@ -130,6 +136,32 @@ class ServerMasterSync {
       deliveryPrice: r.number('Delivery_Price') ?? r.number('Dellvery_Price'),
       takeAwayPrice: r.number('TakeAway_Price'),
       sideMenuGroup: r.integer('Side_Menu_Group'),
+    ),
+  );
+
+  /// Saves Tax_Group rows to the server, skipping Tax_Code + Tax_Group_Code
+  /// pairs it already has.
+  Future<int> saveTaxGroups(List<Map<String, dynamic>> rows) => _save(
+    rows,
+    _taxGroups.getTaxGroups,
+    const ['Tax_Code', 'Tax_Group_Code'],
+    (r) => _taxGroups.createTaxGroup(
+      taxCode: r.requiredText('Tax_Code'),
+      taxGroupCode: r.requiredText('Tax_Group_Code'),
+      taxGroupName: r.text('Tax_Group_Name'),
+    ),
+  );
+
+  /// Saves Tax_Mast rows to the server, skipping Tax_Codes it already has.
+  Future<int> saveTaxMasters(List<Map<String, dynamic>> rows) => _save(
+    rows,
+    _taxMasters.getTaxMasters,
+    const ['Tax_Code'],
+    (r) => _taxMasters.createTaxMaster(
+      taxCode: r.requiredText('Tax_Code'),
+      taxName: r.text('Tax_Name'),
+      taxRate: r.number('Tax_Rate'),
+      formula: r.text('Formula'),
     ),
   );
 

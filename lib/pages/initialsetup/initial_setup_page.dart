@@ -5,9 +5,9 @@ import 'dart:async';
 import 'package:http/http.dart' as http;
 
 import '../../data/sqlserver/posprinter_server_api.dart';
-import '../../data/sqlserver/usersetup_api.dart';
-import '../../data/sqlserver/customerdisplay_server_api.dart';
-import '../../data/sqlserver/cashdrawer_server_api.dart';
+import '../../data/sqlserver/usersetup_server.dart';
+import '../../data/sqlserver/customerdisplay_server.dart';
+import '../../data/sqlserver/cashdrawer_server.dart';
 import 'package:fudo_v2/core/config/server_settings.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:fudo_v2/core/theme/global_colors.dart';
@@ -17,7 +17,7 @@ import 'package:fudo_v2/data/api/shopinfo_api.dart';
 import 'package:fudo_v2/data/api/validuser_api.dart';
 import 'package:fudo_v2/data/database/db_manager.dart';
 import 'package:fudo_v2/data/database/dummy_data.dart';
-import 'package:fudo_v2/data/sqlserver/users_api.dart';
+import 'package:fudo_v2/data/sqlserver/users_server.dart';
 import 'package:fudo_v2/pages/initialsetup/counter_selection_page.dart';
 import 'package:fudo_v2/pages/login_page.dart';
 

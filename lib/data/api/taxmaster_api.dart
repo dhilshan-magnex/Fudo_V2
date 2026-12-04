@@ -4,6 +4,7 @@ import 'api_http_client.dart';
 import 'package:sqflite/sqflite.dart';
 import '../../core/config/api_config.dart';
 import '../database/db_manager.dart';
+import '../sqlserver/datasync/server_master_sync.dart';
 
 class TaxMasterApi {
   TaxMasterApi({http.Client? client})
@@ -17,12 +18,19 @@ class TaxMasterApi {
     String? apiUrl,
     Map<String, String>? headers,
     bool clearExistingData = false,
+    String? clientType,
+    ServerMasterSync? serverSync,
   }) async {
     final rows = await _fetchRows(
       apiUrl ?? ApiConfig.url(TaxMasterApi.taxMasterEndpoint),
       headers: headers,
     );
 
+    // Client type 2 saves to the SQL Server only, never to local SQLite.
+    if (DataSourceManager.getDataSource(clientType) == DataSource.api) {
+      final server = serverSync ?? ServerMasterSync(client: _client);
+      return TaxMasterSyncResult(savedCount: await server.saveTaxMasters(rows));
+    }
     return saveTaxMasterRows(rows, clearExistingData: clearExistingData);
   }
 

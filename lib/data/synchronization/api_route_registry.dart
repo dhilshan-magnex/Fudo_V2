@@ -1,7 +1,7 @@
 import '../sqlserver/posprinter_server_api.dart';
-import '../sqlserver/usersetup_api.dart';
-import '../sqlserver/customerdisplay_server_api.dart';
-import '../sqlserver/cashdrawer_server_api.dart';
+import '../sqlserver/usersetup_server.dart';
+import '../sqlserver/customerdisplay_server.dart';
+import '../sqlserver/cashdrawer_server.dart';
 import 'dart:developer' as developer;
 
 import '../api/applicense_api.dart';
@@ -20,7 +20,7 @@ import '../api/tablelayout_api.dart';
 import '../api/taxgroup_api.dart';
 import '../api/taxmaster_api.dart';
 import '../database/db_manager.dart';
-import '../sqlserver/users_api.dart';
+import '../sqlserver/users_server.dart';
 import '../sqlserver/datasync/server_master_sync.dart';
 
 typedef ApiSyncProgressHandler = void Function(ApiSyncProgress progress);
@@ -428,7 +428,10 @@ class ApiRouteRegistry {
       await reportProgress('Tax Groups');
 
       final taxGroupResult = await TaxGroupApi()
-          .syncTaxGroup(clearExistingData: clearExistingData)
+          .syncTaxGroup(
+            clearExistingData: clearExistingData,
+            serverSync: masterSync,
+          )
           .timeout(syncTimeout);
 
       completedCount++;
@@ -440,7 +443,10 @@ class ApiRouteRegistry {
       await reportProgress('Tax Master');
 
       final taxMasterResult = await TaxMasterApi()
-          .syncTaxMaster(clearExistingData: clearExistingData)
+          .syncTaxMaster(
+            clearExistingData: clearExistingData,
+            serverSync: masterSync,
+          )
           .timeout(syncTimeout);
 
       completedCount++;
