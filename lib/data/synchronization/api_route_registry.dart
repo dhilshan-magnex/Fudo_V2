@@ -10,12 +10,14 @@ import '../api/catlvl_api.dart';
 import '../api/creditcardmast_api.dart';
 import '../api/currencymast_api.dart';
 import '../api/discountmast_api.dart';
+import '../api/kotsetup_api.dart';
 import '../api/menuitem_api.dart';
 import '../api/moresizes_api.dart';
 import '../api/posmast_api.dart';
 import '../api/sectionmaster_api.dart';
 import '../api/shopinfo_api.dart';
 import '../api/sideitems_api.dart';
+import '../api/staffmaster_api.dart';
 import '../api/tablelayout_api.dart';
 import '../api/taxgroup_api.dart';
 import '../api/taxmaster_api.dart';
@@ -28,7 +30,7 @@ typedef ApiSyncProgressHandler = void Function(ApiSyncProgress progress);
 class ApiRouteRegistry {
   static const Duration syncTimeout = Duration(minutes: 2);
 
-  static const int totalSyncCount = 21;
+  static const int totalSyncCount = 23;
 
   static Future<void> syncTable(
     AppDatabase dbType,
@@ -87,6 +89,9 @@ class ApiRouteRegistry {
         return;
       case 'userfile':
         await UsersApi().syncUsers();
+        return;
+      case 'kotsetup':
+        await KotSetupApi().syncKotSetup(clearExistingData: clearExistingData);
         return;
       case 'applicense':
         await AppLicenseApi().syncAppLicense(
@@ -153,6 +158,12 @@ class ApiRouteRegistry {
 
       case 'sideitems':
         await SideItemsApi().syncSideItems(
+          clearExistingData: clearExistingData,
+        );
+        return;
+
+      case 'staffmaster':
+        await StaffMasterApi().syncStaffMaster(
           clearExistingData: clearExistingData,
         );
         return;
@@ -287,6 +298,18 @@ class ApiRouteRegistry {
 
       await reportProgress('Discounts');
 
+      // KOT SETUP
+
+      await reportProgress('KOT Setup');
+
+      final kotSetupResult = await KotSetupApi()
+          .syncKotSetup(clearExistingData: clearExistingData)
+          .timeout(syncTimeout);
+
+      completedCount++;
+
+      await reportProgress('KOT Setup');
+
       // MENU ITEMS
 
       await reportProgress('Menu Items');
@@ -411,6 +434,18 @@ class ApiRouteRegistry {
 
       await reportProgress('Side Items');
 
+      // STAFF MASTER
+
+      await reportProgress('Staff Master');
+
+      final staffMasterResult = await StaffMasterApi()
+          .syncStaffMaster(clearExistingData: clearExistingData)
+          .timeout(syncTimeout);
+
+      completedCount++;
+
+      await reportProgress('Staff Master');
+
       // TABLE LAYOUT
 
       await reportProgress('Table Layout');
@@ -469,6 +504,8 @@ class ApiRouteRegistry {
         userGroups: userGroupsResult,
         customerDisplays: customerDisplaysResult,
         cashDrawers: cashDrawersResult,
+        kotSetup: kotSetupResult,
+        staffMaster: staffMasterResult,
         sections: sectionResult,
         shopInfo: shopInfoResult,
         sideItems: sideItemsResult,
@@ -542,6 +579,8 @@ class ApiSyncResult {
     required this.userGroups,
     required this.customerDisplays,
     required this.cashDrawers,
+    required this.kotSetup,
+    required this.staffMaster,
     required this.sections,
     required this.shopInfo,
     required this.sideItems,
@@ -565,6 +604,8 @@ class ApiSyncResult {
   final int userGroups;
   final int customerDisplays;
   final int cashDrawers;
+  final KotSetupSyncResult kotSetup;
+  final StaffMasterSyncResult staffMaster;
   final SectionMasterSyncResult sections;
   final ShopInfoSyncResult shopInfo;
   final SideItemsSyncResult sideItems;

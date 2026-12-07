@@ -131,6 +131,8 @@ abstract class _DataSyncController extends State<DataSyncDialog> {
             'AppLicense: ${result.appLicense.savedCount}\n'
             'Categories: ${result.categories.total}\n'
             'Category Levels: ${result.catLevels.total}\n'
+            'KOT Setup: ${result.kotSetup.savedCount}\n'
+            'Staff Master: ${result.staffMaster.savedCount}\n'
             'Credit Cards: ${result.creditCards.savedCount}\n'
             'Currencies: ${result.currencies.savedCount}\n'
             'Discounts: ${result.discounts.savedCount}\n'
