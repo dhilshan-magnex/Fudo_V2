@@ -3,6 +3,7 @@ import 'package:fudo_v2/data/database/db_manager.dart';
 import 'package:fudo_v2/data/sqlserver/ordercreation/billing_server.dart';
 import 'package:fudo_v2/data/sqlserver/ordercreation/tableorder_server.dart';
 import 'package:fudo_v2/data/sqlserver/ordercreation/updflag_server.dart';
+import 'package:fudo_v2/shared/widgets/contact_form.dart';
 import 'package:sqflite/sqflite.dart';
 import '../../dayend/day_end_serial_service.dart';
 import '../../orderdetails/order_details.dart';
@@ -27,7 +28,7 @@ class OrderRepository {
   final TableOrderApi _tableOrderApi;
   final BillingApi _billingApi;
 
-  bool get _usesServer => DataSourceManager.getDataSource() == DataSource.api;
+  bool get usesServer => DataSourceManager.getDataSource() == DataSource.api;
   final _dayEndSerialService = DayEndSerialService();
 
   Future<String> createRefNo({
@@ -64,7 +65,7 @@ class OrderRepository {
     if (order.billNo == null) {
       throw ArgumentError('Bill number is required before saving Tran_Header.');
     }
-    final customerCode = _customerCode();
+    final customerCode = await _customerCode(order);
     final db = await _database.database;
     await db.insert(
       _headerTable,
@@ -83,7 +84,7 @@ class OrderRepository {
       return _createServerOrder(order);
     }
 
-    final customerCode = _customerCode();
+    final customerCode = await _customerCode(order);
     final salesDate = await _dayEndSerialService.addSalesDate(
       currentDate: order.createdAt,
     );
@@ -114,7 +115,7 @@ class OrderRepository {
     });
   }
 
-  /// Creates the bill through POST 
+  /// Creates the bill through POST
   Future<Order> _createServerOrder(Order order) async {
     final clientType = SessionProvider.currentClientType;
     final kotNo = await _nextServerKotNo(order.createdAt);
@@ -123,6 +124,10 @@ class OrderRepository {
       'PAX': order.pax ?? 1,
       'Counter_No': SessionProvider.currentCounterNo,
       'Cashier_Code': SessionProvider.currentUserId,
+      'Customer_Code': ?await _customerCode(order),
+      'Customer_Name': ?order.customerName,
+      'Header_Ref': ?order.tableNumber,
+      'Header_Ref1': ?order.orderNote,
     }, clientType: clientType);
     final details = order.items
         .map(
@@ -134,6 +139,8 @@ class OrderRepository {
               'Unit_Price': item.unitPrice,
               'Tran_Amount': item.subtotal,
               'KOT_No': kotNo,
+              'Ref_No': order.refNo,
+              'Waiter_Code': ?order.waiterName,
             }, clientType: clientType),
           ),
         )
@@ -155,7 +162,7 @@ class OrderRepository {
     if (order.items.isEmpty) {
       throw ArgumentError('At least one item must be added to an order.');
     }
-    if (_usesServer) return _addItemsToServerOrder(order);
+    if (usesServer) return _addItemsToServerOrder(order);
 
     final db = await _database.database;
     await db.transaction((tx) async {
@@ -234,6 +241,8 @@ class OrderRepository {
             'Unit_Price': item.unitPrice,
             'Tran_Amount': item.subtotal,
             'KOT_No': kotNo,
+            'Ref_No': order.refNo,
+            'Waiter_Code': ?order.waiterName,
           },
         )
         .toList();
@@ -275,7 +284,7 @@ class OrderRepository {
 
   /// Marks every detail row for a bill as open for additional items.
   Future<void> markBillOpenForAddItems(String billNo) async {
-    if (_usesServer) return;
+    if (usesServer) return;
     final db = await _database.database;
     final updatedRows = await db.update(
       _detailTable,
@@ -289,7 +298,7 @@ class OrderRepository {
   }
 
   Future<void> markBillAddItemsConfirmed(String billNo) async {
-    if (_usesServer) return;
+    if (usesServer) return;
     final db = await _database.database;
     await db.update(
       _detailTable,
@@ -439,7 +448,7 @@ class OrderRepository {
   }
 
   Future<List<Map<String, Object?>>> getBillingItemRows(String billNo) async {
-    if (_usesServer) return _getServerBillingItemRows(billNo);
+    if (usesServer) return _getServerBillingItemRows(billNo);
     final db = await _database.database;
     return db.query(
       _detailTable,
@@ -512,7 +521,12 @@ class OrderRepository {
     _ => 'Order',
   };
 
-  String _customerCode() => 'C${SessionProvider.currentLocationId}1';
+  /// Customer_Code of the order's saved customer, matched by phone and then
+  /// by name. Null for walk-in orders with no saved customer.
+  Future<String?> _customerCode(Order order) => CustomerContact.findCode(
+    phone: order.customerPhone,
+    name: order.customerName,
+  );
 
   Future<String> _nextBillNo(DatabaseExecutor database) async {
     final result = await database.rawQuery(
@@ -523,7 +537,7 @@ class OrderRepository {
 
   Map<String, Object?> _headerValues(
     Order order, {
-    required String customerCode,
+    required String? customerCode,
     required String salesDate,
     bool isVoided = false,
     bool includeServiceChargeFlag = false,

@@ -3,9 +3,11 @@ import 'package:sqflite/sqflite.dart';
 import 'package:fudo_v2/core/session/session_provider.dart';
 import 'package:fudo_v2/core/theme/global_colors.dart';
 import 'package:fudo_v2/data/database/db_manager.dart';
+import 'package:fudo_v2/data/sqlserver/customermast_server.dart';
 import 'package:fudo_v2/shared/layout/layout.dart';
 
-/// A customer contact stored in the local customer master.
+/// A customer contact stored in the customer master: local SQLite for
+/// client type 1, the server's dbo.Customer_Master for client type 2.
 class CustomerContact {
   const CustomerContact({
     required this.name,
@@ -14,8 +16,11 @@ class CustomerContact {
     required this.dateOfBirth,
     required this.anniversary,
     this.area = '',
+    this.code = '',
   });
 
+  
+  final String code;
   final String name;
   final String address;
   final String phone;
@@ -24,6 +29,7 @@ class CustomerContact {
   final String area;
 
   factory CustomerContact.fromRow(Map<String, dynamic> row) => CustomerContact(
+    code: row['Customer_Code']?.toString().trim() ?? '',
     name: row['Customer_Name']?.toString().trim() ?? '',
     address: row['Customer_Address']?.toString().trim() ?? '',
     phone: row['Customer_Phone']?.toString().trim() ?? '',
@@ -32,7 +38,29 @@ class CustomerContact {
     area: row['Customer_Area']?.toString().trim() ?? '',
   );
 
+  static bool get _usesServer =>
+      DataSourceManager.getDataSource() == DataSource.api;
+  static Future<List<Map<String, dynamic>>> _serverRows(String field) async {
+    String valueOf(Map<String, dynamic> row) =>
+        row[field]?.toString().trim() ?? '';
+    final rows = (await CustomerMastServerApi().getCustomers())
+        .where((row) => valueOf(row).isNotEmpty)
+        .toList();
+    rows.sort(
+      (a, b) => valueOf(a).toLowerCase().compareTo(valueOf(b).toLowerCase()),
+    );
+    return rows;
+  }
+
   static Future<CustomerContact?> findByName(String name) async {
+    if (_usesServer) {
+      final wanted = name.trim().toLowerCase();
+      for (final row in await _serverRows('Customer_Name')) {
+        final rowName = row['Customer_Name'].toString().trim().toLowerCase();
+        if (rowName == wanted) return CustomerContact.fromRow(row);
+      }
+      return null;
+    }
     final database = await DBManager.getDatabase(AppDatabase.fudo);
     final rows = await database.query(
       'Customer_Master',
@@ -44,6 +72,15 @@ class CustomerContact {
   }
 
   static Future<CustomerContact?> findByPhone(String phone) async {
+    if (_usesServer) {
+      final wanted = phone.trim();
+      for (final row in await _serverRows('Customer_Phone')) {
+        if (row['Customer_Phone'].toString().trim() == wanted) {
+          return CustomerContact.fromRow(row);
+        }
+      }
+      return null;
+    }
     final database = await DBManager.getDatabase(AppDatabase.fudo);
     final rows = await database.query(
       'Customer_Master',
@@ -54,12 +91,25 @@ class CustomerContact {
     return rows.isEmpty ? null : CustomerContact.fromRow(rows.first);
   }
 
+
+  static Future<String?> findCode({String? phone, String? name}) async {
+    final cleanPhone = phone?.trim() ?? '';
+    final cleanName = name?.trim() ?? '';
+    CustomerContact? contact;
+    if (cleanPhone.isNotEmpty) contact = await findByPhone(cleanPhone);
+    if (contact == null && cleanName.isNotEmpty) {
+      contact = await findByName(cleanName);
+    }
+    final code = contact?.code ?? '';
+    return code.isEmpty ? null : code;
+  }
+
   static Future<List<CustomerContact>> loadAll() async {
-    final database = await DBManager.getDatabase(AppDatabase.fudo);
-    final rows = await database.query(
-      'Customer_Master',
-      orderBy: 'Customer_Name COLLATE NOCASE',
-    );
+    final rows = _usesServer
+        ? await _serverRows('Customer_Name')
+        : await (await DBManager.getDatabase(
+            AppDatabase.fudo,
+          )).query('Customer_Master', orderBy: 'Customer_Name COLLATE NOCASE');
     final seenNames = <String>{};
     return rows
         .map(CustomerContact.fromRow)
@@ -72,11 +122,11 @@ class CustomerContact {
   }
 
   static Future<List<CustomerContact>> loadAllByPhone() async {
-    final database = await DBManager.getDatabase(AppDatabase.fudo);
-    final rows = await database.query(
-      'Customer_Master',
-      orderBy: 'Customer_Phone COLLATE NOCASE',
-    );
+    final rows = _usesServer
+        ? await _serverRows('Customer_Phone')
+        : await (await DBManager.getDatabase(
+            AppDatabase.fudo,
+          )).query('Customer_Master', orderBy: 'Customer_Phone COLLATE NOCASE');
     final seenPhones = <String>{};
     return rows
         .map(CustomerContact.fromRow)
@@ -88,6 +138,7 @@ class CustomerContact {
   }
 
   static Future<List<String>> loadAreas() async {
+    if (_usesServer) return const [];
     final database = await DBManager.getDatabase(AppDatabase.fudo);
     final rows = await database.query(
       'Customer_Master',
@@ -102,16 +153,41 @@ class CustomerContact {
   }
 
   Future<CustomerContact> save() async {
-    final database = await DBManager.getDatabase(AppDatabase.fudo);
     if (phone.isNotEmpty) {
       final existingByPhone = await findByPhone(phone);
       if (existingByPhone != null) return existingByPhone;
     }
     final existing = await findByName(name);
     if (existing != null) return existing;
+    if (_usesServer) {
+      final row = await CustomerMastServerApi().createCustomerWithNextCode(
+        codePrefix: 'C${SessionProvider.currentLocationId}',
+        customerName: name,
+        customerAddress: address,
+        customerPhone: phone,
+        customerCrLimit: 0,
+        customerCurBal: 0,
+        customerActive: 1,
+      );
+      return CustomerContact.fromRow({
+        ...row,
+        'Customer_Area': area,
+        'Customer_DoB': dateOfBirth,
+        'Customer_Anniversary': anniversary,
+      });
+    }
+    final database = await DBManager.getDatabase(AppDatabase.fudo);
     await _ensureAdditionalInfoColumns(database);
+    final codeRows = await database.query(
+      'Customer_Master',
+      columns: ['Customer_Code'],
+    );
+    final newCode = CustomerMastServerApi.nextCode(
+      'C${SessionProvider.currentLocationId}',
+      codeRows,
+    );
     await database.insert('Customer_Master', {
-      'Customer_Code': 'C${SessionProvider.currentLocationId}1',
+      'Customer_Code': newCode,
       'Customer_Name': name,
       'Customer_Address': address,
       'Customer_Area': area,
@@ -124,7 +200,15 @@ class CustomerContact {
       'Customer_DoB': dateOfBirth,
       'Customer_Anniversary': anniversary,
     });
-    return this;
+    return CustomerContact(
+      code: newCode,
+      name: name,
+      address: address,
+      phone: phone,
+      dateOfBirth: dateOfBirth,
+      anniversary: anniversary,
+      area: area,
+    );
   }
 
   static Future<void> _ensureAdditionalInfoColumns(Database database) async {

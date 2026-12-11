@@ -106,7 +106,6 @@ class DBManager {
     );
     final status = await database.query('Device_Setup_Status', limit: 1);
     if (status.isNotEmpty && status.first['Complete'] != 1) return false;
-    // Preserve existing installations that predate the completion marker.
     final licenseRows = await database.query('App_License', limit: 1);
     final counterRows = await database.query('Counter_Info', limit: 1);
     return licenseRows.isNotEmpty && counterRows.isNotEmpty;

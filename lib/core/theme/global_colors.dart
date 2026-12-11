@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Shared colour tokens for the application.
-///
 /// Change a value here to update every semantic colour that refers to it.
 class AppPalette {
   AppPalette._();

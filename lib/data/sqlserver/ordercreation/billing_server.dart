@@ -28,7 +28,7 @@ class BillingApi {
     return _loadedBill(Map<String, dynamic>.from(data));
   }
 
-  //POST /api/bills/:billNo/payment – pays a saved order from any POS.
+  //POST /api/bills/:billNo/payment
   Future<dynamic> payBill({
     required int billNo,
     required String paymentType,

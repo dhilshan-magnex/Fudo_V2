@@ -6,6 +6,8 @@ class OrderProvider extends ChangeNotifier {
   OrderProvider(this._repository);
   final OrderRepository _repository;
   List<Order> _orders = const [];
+
+  final Map<String, Order> _serverOrders = {};
   bool _isLoading = false;
   Object? _error;
   List<Order> get orders => List.unmodifiable(_orders);
@@ -23,7 +25,7 @@ class OrderProvider extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      _orders = await _repository.getAll();
+      _orders = await _loadOrders();
     } catch (error, stackTrace) {
       debugPrint('ORDER-LOAD: Could not load orders: $error\n$stackTrace');
       _error = error;
@@ -33,8 +35,32 @@ class OrderProvider extends ChangeNotifier {
     }
   }
 
+  /// Local orders plus the open orders kept in memory for the server.
+  Future<List<Order>> _loadOrders() async {
+    final localOrders = await _repository.getAll();
+    if (_serverOrders.isEmpty) return localOrders;
+    final serverBillNos = _serverOrders.keys.toSet();
+    return [
+      ..._serverOrders.values.toList().reversed,
+      ...localOrders.where((order) => !serverBillNos.contains(order.billNo)),
+    ];
+  }
+
+  Order? _serverOrderByRefNo(String refNo) {
+    final key = refNo.trim().toLowerCase();
+    for (final order in _serverOrders.values.toList().reversed) {
+      if (order.status == OrderStatus.open &&
+          order.refNo.trim().toLowerCase() == key) {
+        return order;
+      }
+    }
+    return null;
+  }
+
   Future<Order?> getTableOrder(String tableNumber) async {
-    final order = await _repository.getByRefNo(tableNumber.trim());
+    final order =
+        _serverOrderByRefNo(tableNumber) ??
+        await _repository.getByRefNo(tableNumber.trim());
     if (order == null ||
         order.type != 'Table' ||
         order.status != OrderStatus.open) {
@@ -82,6 +108,9 @@ class OrderProvider extends ChangeNotifier {
       pax: pax ?? 1,
     );
     final savedOrder = await _repository.createOrder(order);
+    if (_repository.usesServer && savedOrder.billNo != null) {
+      _serverOrders[savedOrder.billNo!] = savedOrder;
+    }
     _orders = [
       savedOrder,
       ..._orders.where((item) => item.refNo != savedOrder.refNo),
@@ -92,14 +121,14 @@ class OrderProvider extends ChangeNotifier {
 
   Future<String> finalizeBill(String refNo) async {
     final billNo = await _repository.assignNextBillNo(refNo);
-    _orders = await _repository.getAll();
+    _orders = await _loadOrders();
     notifyListeners();
     return billNo;
   }
 
   Future<void> checkoutOrder(String billNo) async {
     await _repository.recordCheckout(billNo);
-    _orders = await _repository.getAll();
+    _orders = await _loadOrders();
     notifyListeners();
   }
 
@@ -136,7 +165,13 @@ class OrderProvider extends ChangeNotifier {
         pax: pax,
       ),
     );
-    _orders = await _repository.getAll();
+    final serverOrder = _serverOrders[billNo];
+    if (serverOrder != null) {
+      _serverOrders[billNo] = serverOrder.copyWith(
+        items: List.unmodifiable([...serverOrder.items, ...items]),
+      );
+    }
+    _orders = await _loadOrders();
     notifyListeners();
   }
 
@@ -160,7 +195,7 @@ class OrderProvider extends ChangeNotifier {
       quantity: quantity,
       reason: reason,
     );
-    _orders = await _repository.getAll();
+    _orders = await _loadOrders();
     notifyListeners();
   }
 
@@ -170,7 +205,8 @@ class OrderProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<Order?> getByRefNo(String refNo) => _repository.getByRefNo(refNo);
+  Future<Order?> getByRefNo(String refNo) async =>
+      _serverOrderByRefNo(refNo) ?? await _repository.getByRefNo(refNo);
 
   Future<List<Map<String, Object?>>> getBillingItemRows(String billNo) =>
       _repository.getBillingItemRows(billNo);
